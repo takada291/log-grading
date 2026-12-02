@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ランク分</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- GA4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WXBP6CPKLP"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-WXBP6CPKLP');
+    </script>
+
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-dark: #1b5e20;
+            --accent: #1976d2;
+            --grade-a: #2e7d32;
+            --grade-b: #f39c12;
+            --grade-c: #c0392b;
+            --bg: #f4f7f6;
+            --border: #dce4ec;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            background: var(--bg); color: #2c3e50; overflow: hidden;
+        }
+
+        /* ヘッダー */
+        #controls {
+            padding: 8px 14px; background: #fff; display: flex; gap: 8px;
+            align-items: center; z-index: 1000; border-bottom: 2px solid var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-shrink: 0; flex-wrap: wrap;
+        }
+        .app-title {
+            font-weight: bold; font-size: 17px; color: var(--primary); margin-right: 4px; white-space: nowrap;
+        }
+        .control-group {
+            display: flex; align-items: center; gap: 5px; background: #f8f9fa;
+            padding: 4px 8px; border-radius: 5px; border: 1px solid #ddd; font-size: 12px; font-weight: bold;
+        }
+        select, input[type="text"], input[type="password"] {
+            padding: 5px 8px; font-size: 13px; border-radius: 4px; border: 1px solid #ccc; font-family: inherit;
+            background: #fff; color: #333;
+        }
+        button {
+            padding: 6px 11px; font-size: 12.5px; background-color: var(--primary); color: white;
+            border: none; cursor: pointer; border-radius: 5px; font-weight: bold; white-space: nowrap;
+            transition: background-color 0.15s, transform 0.05s;
+        }
+        button:hover { background-color: var(--primary-dark); }
+        button:active { transform: translateY(1px); }
+        button:disabled { background-color: #bdc3c7 !important; cursor: not-allowed; }
+        .btn-gray { background-color: #607d8b; }
+        .btn-gray:hover { background-color: #455a64; }
+        .btn-orange { background-color: #e67e22; }
+        .btn-orange:hover { background-color: #d35400; }
+        .btn-sub { background-color: #eef2f5; color: #34495e; border: 1px solid #cfd8dc; font-size: 11.5px; padding: 4px 8px; }
+        .btn-sub:hover { background-color: #dfe6ec; }
+        .btn-analyze {
+            background-color: var(--accent); padding: 13px; width: 100%; font-size: 15px;
+            margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(25,118,210,0.25); flex-shrink: 0;
+        }
+        .btn-analyze:hover { background-color: #1565c0; }
+
+        /* メイン2カラムレイアウト（PC） */
+        #main-container {
+            display: flex; flex-grow: 1; overflow: hidden; flex-direction: row;
+        }
+        .column {
+            display: flex; flex-direction: column; background: #fff;
+            border-right: 1px solid #ccc; padding: 12px 14px; overflow-y: auto;
+        }
+        #col-input { flex: 48; }
+        #col-result { flex: 52; border-right: none; background: #fcfdfd; }
+
+        .section-title {
+            font-size: 14.5px; font-weight: bold; color: var(--primary); margin-bottom: 8px;
+            border-bottom: 2px solid var(--primary); padding-bottom: 4px; display: flex;
+            justify-content: space-between; align-items: center; flex-shrink: 0;
+        }
+
+        /* 折りたたみパネル（撮影のコツ・プロンプト） */
+        details.accordion {
+            background: #f8fbf9; border: 1px solid #d5e6d8; border-radius: 6px;
+            padding: 6px 10px; margin-bottom: 10px; font-size: 12px; flex-shrink: 0;
+        }
+        details.accordion summary {
+            cursor: pointer; font-weight: bold; color: var(--primary-dark); user-select: none; list-style: none;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        details.accordion summary::after { content: "▼ 開く"; font-size: 11px; color: #666; }
+        details.accordion[open] summary::after { content: "▲ 閉じる"; }
+        .tips-list { margin: 6px 0 2px 16px; padding: 0; line-height: 1.55; color: #444; }
+
+        /* 3枚の写真スロット */
+        .photo-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; flex-shrink: 0;
+        }
+        .photo-slot {
+            border: 2px dashed #bdc3c7; border-radius: 6px; background: #eef2f5;
+            display: flex; flex-direction: column; overflow: hidden; height: 185px; position: relative;
+        }
+        .slot-header {
+            background: #e8f5e9; color: var(--primary-dark); font-size: 11.5px; font-weight: bold;
+            padding: 4px 6px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #c8e6c9;
+        }
+        .slot-body {
+            flex-grow: 1; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; position: relative; overflow: hidden; padding: 4px;
+        }
+        .slot-body:hover { background: #e3f2fd; }
+        .slot-placeholder {
+            text-align: center; font-size: 11px; color: #7f8c8d; line-height: 1.45; padding: 6px;
+        }
+        .slot-preview {
+            max-width: 100%; max-height: 100%; object-fit: contain; display: none;
+        }
+        .btn-clear-slot {
+            background: #e74c3c; color: #fff; font-size: 10px; padding: 2px 6px;
+            border-radius: 3px; display: none;
+        }
+        .btn-clear-slot:hover { background: #c0392b; }
+
+        /* 現地情報フォーム */
+        .field-panel {
+            background: #f9fbfc; border: 1px solid var(--border); border-radius: 8px;
+            padding: 10px; margin-bottom: 6px; flex-shrink: 0;
+        }
+        .field-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;
+        }
+        .field-item {
+            display: flex; flex-direction: column; gap: 3px;
+        }
+        .field-item label {
+            font-size: 11.5px; font-weight: bold; color: #455a64;
+        }
+        .field-item select, .field-item input[type="text"] {
+            width: 100%; padding: 6px 8px; font-size: 12.5px;
+        }
+
+        /* チップ風チェックボックス（施業・被害状況） */
+        .chip-label-title {
+            font-size: 11.5px; font-weight: bold; color: #455a64; margin-bottom: 5px; display: block;
+        }
+        .chip-group {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+        }
+        .chip-item {
+            position: relative;
+        }
+        .chip-item input[type="checkbox"] {
+            position: absolute; opacity: 0; width: 0; height: 0;
+        }
+        .chip-item span {
+            display: inline-block; padding: 5px 9px; font-size: 11.5px; border-radius: 16px;
+            background: #fff; border: 1px solid #cfd8dc; color: #455a64; cursor: pointer;
+            user-select: none; transition: all 0.15s;
+        }
+        .chip-item input[type="checkbox"]:checked + span {
+            background: #e8f5e9; border-color: var(--primary); color: var(--primary-dark); font-weight: bold;
+        }
+
+        /* プロンプト欄 */
+        .prompt-input {
+            width: 100%; height: 180px; resize: vertical; margin-top: 6px;
+            font-size: 12px; line-height: 1.45; background-color: #fff;
+            border: 1px solid #ccc; border-radius: 4px; padding: 8px; font-family: inherit;
+        }
+
+        /* 結果表示エリア */
+        .grade-summary-box {
+            display: none; background: #fff; border: 1px solid var(--border); border-radius: 8px;
+            padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); flex-shrink: 0;
+        }
+        .grade-cards {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
+        }
+        .grade-card {
+            border-radius: 6px; padding: 8px 6px; text-align: center; border: 1px solid #eee;
+        }
+        .grade-card.a { background: #edf7ed; border-color: #b7dfb9; color: #1b5e20; }
+        .grade-card.b { background: #fef6e7; border-color: #fad7a0; color: #9c640c; }
+        .grade-card.c { background: #fdedec; border-color: #f5b7b1; color: #922b21; }
+        .grade-card .g-title { font-size: 12px; font-weight: bold; }
+        .grade-card .g-sub { font-size: 10px; opacity: 0.85; }
+        .grade-card .g-val { font-size: 26px; font-weight: 800; line-height: 1.2; margin-top: 2px; }
+        .grade-card .g-unit { font-size: 13px; font-weight: bold; }
+
+        /* 積み上げ横棒グラフ */
+        .ratio-bar {
+            display: flex; width: 100%; height: 24px; border-radius: 12px; overflow: hidden;
+            background: #ecf0f1; font-size: 11px; font-weight: bold; color: #fff;
+        }
+        .ratio-seg {
+            display: flex; align-items: center; justify-content: center; white-space: nowrap;
+            overflow: hidden; transition: width 0.5s ease;
+        }
+        .seg-a { background: var(--grade-a); }
+        .seg-b { background: var(--grade-b); }
+        .seg-c { background: var(--grade-c); }
+
+        .result-area {
+            flex-grow: 1; padding: 14px; background: #fff;
+            border: 1px solid var(--border); border-radius: 8px; overflow-y: auto;
+            font-size: 13.5px; line-height: 1.65; color: #2c3e50;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .result-area h2, .result-area h3 {
+            color: var(--primary-dark); border-left: 4px solid var(--primary); padding-left: 8px;
+            margin-top: 12px; margin-bottom: 6px; font-size: 14.5px;
+        }
+        .result-area ul { padding-left: 20px; margin: 6px 0; }
+        .result-area li { margin-bottom: 4px; }
+        .model-badge {
+            display: inline-block; padding: 3px 8px; font-size: 11px; font-weight: bold;
+            color: #fff; background-color: #7b1fa2; border-radius: 4px; margin-bottom: 8px;
+        }
+        .cond-summary-tag {
+            background: #f1f8e9; border: 1px solid #c5e1a5; border-radius: 4px;
+            padding: 6px 8px; font-size: 11.5px; color: #33691e; margin-bottom: 10px; line-height: 1.5;
+        }
+
+        /* 印刷・PDF出力用 */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; }
+            #controls { padding: 4px 8px !important; margin-bottom: 8px !important; box-shadow: none !important; }
+            #controls button, .control-group, .btn-analyze, .btn-clear-slot, details.accordion, .field-panel {
+                display: none !important;
+            }
+            #main-container { display: block !important; overflow: visible !important; }
+            .column {
+                display: block !important; width: 100% !important; height: auto !important;
+                overflow: visible !important; border: none !important; padding: 4px 0 !important;
+            }
+            .photo-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+            .photo-slot { height: 155px !important; border: 1px solid #ccc !important; background: #fff !important; }
+            .grade-summary-box { display: block !important; border: 1px solid #ccc !important; box-shadow: none !important; }
+            .result-area { border: 1px solid #ccc !important; overflow: visible !important; box-shadow: none !important; }
+        }
+
+        /* スマホ・タブレット対応 */
+        @media (max-width: 900px) {
+            body { height: auto; overflow-y: auto; }
+            #controls { padding: 8px 10px; gap: 6px; }
+            .control-group { flex: 1 1 auto; }
+            .control-group input[type="password"] { width: 100% !important; min-width: 110px; }
+            #main-container { flex-direction: column; overflow: visible; }
+            .column { border-right: none; border-bottom: 2px solid #d0d7de; overflow-y: visible; padding: 12px; }
+            .photo-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .photo-slot { height: 145px; }
+            .slot-header { font-size: 10.5px; padding: 3px 4px; }
+            .slot-placeholder { font-size: 10px; padding: 4px; }
+            .result-area { min-height: 220px; overflow-y: visible; }
+        }
+        @media (max-width: 420px) {
+            .photo-grid { grid-template-columns: 1fr; }
+            .photo-slot { height: 165px; }
+            .field-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="controls">
+    <span class="app-title">🪵 ランク分 v0.1</span>
+
+    <div class="control-group">
+        <span>🔑 APIキー:</span>
+        <input type="password" id="geminiApiKey" placeholder="Gemini APIキーを入力" style="width: 145px;">
+    </div>
+
+    <div class="control-group">
+        <span>🧠 思考:</span>
+        <select id="thinkingLevelSelect">
+            <option value="LOW">Low (高速)</option>
+            <option value="MEDIUM" selected>Medium (推奨)</option>
+            <option value="HIGH">High (精密)</option>
+        </select>
+    </div>
+
+    <button class="btn-orange" onclick="clearAllPhotos()">🗑️ 写真クリア</button>
+    <button class="btn-gray" style="margin-left: auto;" onclick="window.print()">🖨️ 印刷 / PDF</button>
+</div>
+
+<div id="main-container">
+    <!-- 左カラム：写真読み込みと現地情報 -->
+    <div id="col-input" class="column">
+        <div class="section-title">
+            <span>1. 林内写真の読み込み（1〜3枚）</span>
+        </div>
+
+        <details class="accordion">
+            <summary>📸 撮影のコツ（精度を上げるポイント）</summary>
+            <ul class="tips-list">
+                <li>樹幹の上部（2番玉付近）まで写るよう、やや離れて撮影すると曲がりや枝下高を判定しやすくなります。</li>
+                <li>根元曲がりやクマ剥ぎ・獣害跡が確認できるよう、<strong>山側（斜面の上側）から</strong>撮るのがおすすめです。</li>
+                <li>同じ林分の異なる場所を2〜3枚まとめて読み込むと、林分全体の傾向が安定します。</li>
+            </ul>
+        </details>
+
+        <div class="photo-grid">
+            <!-- 写真1 -->
+            <div class="photo-slot">
+                <div class="slot-header">
+                    <span>① 林内（代表）</span>
+                    <button id="clearBtn0" class="btn-clear-slot" onclick="clearPhoto(0, event)">削除</button>
+                </div>
+                <div class="slot-body" onclick="document.getElementById('fileInput0').click()">
+                    <div id="placeholder0" class="slot-placeholder">
+                        📸 タップして選択<br>
+                        <span style="font-size:10px; color:#95a5a6;">林内の全体・通直性（必須）</span>
+                    </div>
+                    <img id="preview0" class="slot-preview" alt="林内写真1">
+                </div>
+                <input type="file" id="fileInput0" accept="image/*" style="display:none;" onchange="handleFileSelect(0, event)">
+            </div>
+
+            <!-- 写真2 -->
+            <div class="photo-slot">
+                <div class="slot-header">
+                    <span>② 根元・別角度</span>
+                    <button id="clearBtn1" class="btn-clear-slot" onclick="clearPhoto(1, event)">削除</button>
+                </div>
+                <div class="slot-body" onclick="document.getElementById('fileInput1').click()">
+                    <div id="placeholder1" class="slot-placeholder">
+                        📸 タップして選択<br>
+                        <span style="font-size:10px; color:#95a5a6;">根元曲がり・傷・別地点（任意）</span>
+                    </div>
+                    <img id="preview1" class="slot-preview" alt="林内写真2">
+                </div>
+                <input type="file" id="fileInput1" accept="image/*" style="display:none;" onchange="handleFileSelect(1, event)">
+            </div>
+
+            <!-- 写真3 -->
+            <div class="photo-slot">
+                <div class="slot-header">
+                    <span>③ 上部・別地点</span>
+                    <button id="clearBtn2" class="btn-clear-slot" onclick="clearPhoto(2, event)">削除</button>
+                </div>
+                <div class="slot-body" onclick="document.getElementById('fileInput2').click()">
+                    <div id="placeholder2" class="slot-placeholder">
+                        📸 タップして選択<br>
+                        <span style="font-size:10px; color:#95a5a6;">樹幹上部・枝下・別地点（任意）</span>
+                    </div>
+                    <img id="preview2" class="slot-preview" alt="林内写真3">
+                </div>
+                <input type="file" id="fileInput2" accept="image/*" style="display:none;" onchange="handleFileSelect(2, event)">
+            </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 2px;">
+            <span>2. 現地情報（写真以外の補助条件）</span>
+        </div>
+
+        <div class="field-panel">
+            <div class="field-grid">
+                <div class="field-item">
+                    <label for="speciesSelect">樹種</label>
+                    <select id="speciesSelect">
+                        <option value="スギ" selected>スギ</option>
+                        <option value="ヒノキ">ヒノキ</option>
+                        <option value="スギ・ヒノキ混交">スギ・ヒノキ混交</option>
+                        <option value="カラマツ">カラマツ</option>
+                        <option value="アカマツ・クロマツ">アカマツ・クロマツ</option>
+                        <option value="その他針葉樹">その他針葉樹</option>
+                    </select>
+                </div>
+                <div class="field-item">
+                    <label for="ageSelect">林齢の目安</label>
+                    <select id="ageSelect">
+                        <option value="不明（写真から推定）">不明（写真から推定）</option>
+                        <option value="30〜45年生（若齢・間伐期）">30〜45年生（若齢・間伐期）</option>
+                        <option value="46〜60年生（標準主伐期）" selected>46〜60年生（標準主伐期）</option>
+                        <option value="61〜80年生（高齢・大径化）">61〜80年生（高齢・大径化）</option>
+                        <option value="81年生以上（長伐期）">81年生以上（長伐期）</option>
+                    </select>
+                </div>
+                <div class="field-item">
+                    <label for="dbhSelect">平均胸高直径（DBH）</label>
+                    <select id="dbhSelect">
+                        <option value="不明（写真から推定）">不明（写真から推定）</option>
+                        <option value="20cm未満（小径木主体）">20cm未満（小径木主体）</option>
+                        <option value="20〜28cm（中径木）">20〜28cm（中径木）</option>
+                        <option value="30〜38cm（標準〜やや大径）" selected>30〜38cm（標準〜やや大径）</option>
+                        <option value="40cm以上（大径木主体）">40cm以上（大径木主体）</option>
+                    </select>
+                </div>
+                <div class="field-item">
+                    <label for="snowSelect">積雪・立地環境</label>
+                    <select id="snowSelect">
+                        <option value="多雪・豪雪地帯（根元曲がり・雪害リスク高）" selected>多雪・豪雪地帯（雪圧あり）</option>
+                        <option value="一般地帯（少雪〜中雪）">一般地帯（少雪〜中雪）</option>
+                        <option value="急傾斜地（採材・搬出条件厳しめ）">急傾斜地（条件厳しめ）</option>
+                    </select>
+                </div>
+            </div>
+
+            <span class="chip-label-title">施業履歴・被害状況（該当するものをタップ・複数選択可）</span>
+            <div class="chip-group">
+                <label class="chip-item"><input type="checkbox" name="standCond" value="枝打ち実施済み"><span>✂️ 枝打ち済み</span></label>
+                <label class="chip-item"><input type="checkbox" name="standCond" value="適度に間伐済み"><span>🌲 間伐済み</span></label>
+                <label class="chip-item"><input type="checkbox" name="standCond" value="間伐遅れ・過密（形状比高）"><span>⚠️ 間伐遅れ</span></label>
+                <label class="chip-item"><input type="checkbox" name="standCond" value="クマ剥ぎ・シカ害の痕跡あり"><span>🐻 獣害・皮剥ぎあり</span></label>
+                <label class="chip-item"><input type="checkbox" name="standCond" value="雪害・冠雪害・折れ跡あり"><span>❄️ 雪害・折れ跡あり</span></label>
+                <label class="chip-item"><input type="checkbox" name="standCond" value="根元腐れ・空洞の懸念あり"><span>🕳️ 腐れ懸念</span></label>
+            </div>
+
+            <div class="field-item">
+                <label for="memoInput">補足メモ（任意：地域の規格、市場傾向、目視所見など）</label>
+                <input type="text" id="memoInput" placeholder="例：採材長は主に3m・4m想定、2番玉から節が多い印象 など">
+            </div>
+        </div>
+
+        <button id="btnAnalyze" class="btn-analyze" onclick="analyzeGrade()" disabled>
+            🔍 AIでA・B・C材割合を推定する（写真を1枚以上選択）
+        </button>
+
+        <details class="accordion">
+            <summary>⚙️ 判定基準・プロンプト詳細（手修正可）</summary>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                <span style="font-size:11px; color:#666;">※上の現地情報は送信時に自動で先頭に組み込まれます</span>
+                <button type="button" class="btn-sub" onclick="resetPrompt()">初期値に戻す</button>
+            </div>
+            <textarea id="promptInput" class="prompt-input"></textarea>
+        </details>
+    </div>
+
+    <!-- 右カラム：推定結果 -->
+    <div id="col-result" class="column">
+        <div class="section-title">
+            <span>3. 材質別 出材割合の推定結果</span>
+            <button id="btnCopyResult" class="btn-sub" onclick="copyResultText()" style="display:none;">📋 結果をコピー</button>
+        </div>
+
+        <!-- 視覚的サマリーカード＆バーグラフ -->
+        <div id="gradeSummaryBox" class="grade-summary-box">
+            <div class="grade-cards">
+                <div class="grade-card a">
+                    <div class="g-title">A材（製材・直材）</div>
+                    <div class="g-val"><span id="valA">--</span><span class="g-unit">%</span></div>
+                    <div class="g-sub">建築用良質材</div>
+                </div>
+                <div class="grade-card b">
+                    <div class="g-title">B材（合板・集成）</div>
+                    <div class="g-val"><span id="valB">--</span><span class="g-unit">%</span></div>
+                    <div class="g-sub">曲り・節あり用材</div>
+                </div>
+                <div class="grade-card c">
+                    <div class="g-title">C材（チップ・燃料）</div>
+                    <div class="g-val"><span id="valC">--</span><span class="g-unit">%</span></div>
+                    <div class="g-sub">大曲り・傷・末木</div>
+                </div>
+            </div>
+            <div class="ratio-bar" aria-label="A材・B材・C材の推定割合グラフ">
+                <div id="barA" class="ratio-seg seg-a" style="width:0%"></div>
+                <div id="barB" class="ratio-seg seg-b" style="width:0%"></div>
+                <div id="barC" class="ratio-seg seg-c" style="width:0%"></div>
+            </div>
+        </div>
+
+        <div id="resultArea" class="result-area">
+            <div style="color: #7f8c8d; text-align: center; margin-top: 45px; font-size: 13px; line-height: 1.7;">
+                林内写真（1〜3枚）を読み込み、現地情報を選択してから<br>
+                <strong>「AIでA・B・C材割合を推定する」</strong>を押してください。<br><br>
+                <span style="font-size:11.5px; color:#95a5a6;">
+                    ※立木段階の外観写真と現地条件からの概算予測ツールです。<br>
+                    ※内部腐朽・黒心・梢端部の状態は写真から判別できないため、最終判断は現地調査・専門家にご確認ください。
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const DEFAULT_PROMPT = `あなたは日本の林業現場・原木市場・造材（採材）に精通した熟練の林業技術者です。
+添付された林内写真（立木の外観）および【現地情報】をもとに、この林分を主伐・造材した場合の「丸太の材質別出材割合（材積ベース、合計100%）」を現実的に推定してください。
+
+【材質区分（A・B・C材）の判断基準】
+・A材（製材用・建築用直材）：通直で曲がりが極めて少なく、大節・死節・クマ剥ぎ・傷・腐れがない良質材（3m〜4m採材で柱・梁等の製材向き）。
+・B材（合板・集成材・梱包・一般用材）：多少の曲がり（矢高やや大）、根元曲がりの一部、中〜大節があるが、2m〜4mで採材すれば合板・ラミナ・一般用材として出荷可能な材。
+・C材（チップ・バイオマス・燃料用）：強い曲がり、極端な根元曲がり、クマ剥ぎや傷による腐朽リスク、著しい節・二股、および樹幹上部の細径部（梢端・末木）など、用材として採材困難な材。
+
+【評価上の重要な注意点】
+1. 林床に横たわっている切捨て間伐材や倒木は評価対象から除外し、立っている残存立木のみを評価してください。
+2. 立木写真には写りにくい「樹幹上部（梢端部）の細径・節の多い部分」や「根元の玉切りロス」も必ず材積として考慮し、A材を過大評価せず現実的な出材割合（5%刻み程度）で推定してください。
+3. 複数枚の写真がある場合は、特定の1本ではなく林分全体の平均的な傾向として統合評価してください。
+
+【出力フォーマット（Markdown形式・見出しと割合の表記形式を厳守）】
+### 推定出材割合（材積ベース）
+* **A材：◯◯%**
+* **B材：◯◯%**
+* **C材：◯◯%**
+
+### 写真・現地情報から読み取れる特徴
+* **通直性・根元曲がり**：（立木の曲がり傾向、多雪の影響など）
+* **節・枝下高・幹の傷**：（枝打ちの有無、死節・太枝、クマ剥ぎや雪害跡など）
+* **径級・林分の均一性**：（太さの揃い具合、間伐状態、形状比の印象など）
+
+### 採材・出材割合の算出根拠
+* （なぜこのA/B/C比率と判断したか、1番玉・2番玉・3番玉以降の採材イメージを踏まえて具体的に説明）
+
+### 現場確認・施業上のアドバイス
+* （写真だけでは確認できない内部腐れ・黒心・樹冠上部の確認ポイントや、収益性を高める造材・施業上の留意点）`;
+
+    let lastRawMarkdown = "";
+    const photoSlots = [null, null, null];
+    const slotLabels = ["写真①（林内代表）", "写真②（根元・別角度）", "写真③（上部・別地点）"];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // 樹種同定アプリと共通のキーで読み込み
+        const savedKey = localStorage.getItem('gemini_api_key_forest');
+        if (savedKey) {
+            document.getElementById('geminiApiKey').value = savedKey;
+        }
+        document.getElementById('promptInput').value = DEFAULT_PROMPT;
+    });
+
+    function resetPrompt() {
+        document.getElementById('promptInput').value = DEFAULT_PROMPT;
+    }
+
+    // 長辺1000px・JPEG品質0.82へ軽量化（通信量・PDF容量削減）
+    function resizeImageToDataUrl(dataUrl, maxSide = 1000) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                let w = img.width;
+                let h = img.height;
+                if (w > maxSide || h > maxSide) {
+                    if (w > h) {
+                        h = Math.round(h * (maxSide / w));
+                        w = maxSide;
+                    } else {
+                        w = Math.round(w * (maxSide / h));
+                        h = maxSide;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', 0.82));
+            };
+            img.src = dataUrl;
+        });
+    }
+
+    function handleFileSelect(index, event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            const resizedDataUrl = await resizeImageToDataUrl(e.target.result, 1000);
+            const resizedBase64 = resizedDataUrl.split(',')[1];
+            photoSlots[index] = { base64: resizedBase64, label: slotLabels[index] };
+
+            const preview = document.getElementById(`preview${index}`);
+            preview.src = resizedDataUrl;
+            preview.style.display = 'block';
+            document.getElementById(`placeholder${index}`).style.display = 'none';
+            document.getElementById(`clearBtn${index}`).style.display = 'inline-block';
+            updateAnalyzeButton();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearPhoto(index, event) {
+        if (event) event.stopPropagation();
+        photoSlots[index] = null;
+        document.getElementById(`fileInput${index}`).value = "";
+        const preview = document.getElementById(`preview${index}`);
+        preview.src = "";
+        preview.style.display = 'none';
+        document.getElementById(`placeholder${index}`).style.display = 'block';
+        document.getElementById(`clearBtn${index}`).style.display = 'none';
+        updateAnalyzeButton();
+    }
+
+    function clearAllPhotos() {
+        for (let i = 0; i < 3; i++) {
+            clearPhoto(i, null);
+        }
+    }
+
+    function updateAnalyzeButton() {
+        const count = photoSlots.filter(p => p !== null).length;
+        const btn = document.getElementById('btnAnalyze');
+        if (count > 0) {
+            btn.disabled = false;
+            btn.innerText = `🔍 AIでA・B・C材割合を推定する（${count}枚選択中）`;
+        } else {
+            btn.disabled = true;
+            btn.innerText = `🔍 AIでA・B・C材割合を推定する（写真を1枚以上選択）`;
+        }
+    }
+
+    // 現地情報をテキストにまとめる
+    function buildFieldConditionText() {
+        const species = document.getElementById('speciesSelect').value;
+        const age = document.getElementById('ageSelect').value;
+        const dbh = document.getElementById('dbhSelect').value;
+        const snow = document.getElementById('snowSelect').value;
+        const checkedConds = Array.from(document.querySelectorAll('input[name="standCond"]:checked')).map(el => el.value);
+        const memo = document.getElementById('memoInput').value.trim();
+
+        const condStr = checkedConds.length > 0 ? checkedConds.join('、') : '特記なし';
+        let text = `【現地情報】\n`;
+        text += `・樹種：${species}\n`;
+        text += `・林齢の目安：${age}\n`;
+        text += `・平均胸高直径：${dbh}\n`;
+        text += `・積雪・立地環境：${snow}\n`;
+        text += `・施業履歴・被害状況：${condStr}\n`;
+        if (memo) {
+            text += `・補足メモ：${memo}\n`;
+        }
+
+        const shortHtml = `<strong>現地条件：</strong>${species} ／ ${age} ／ DBH:${dbh} ／ ${snow} ／ 状況:${condStr}` + (memo ? ` ／ メモ:${escapeHtml(memo)}` : '');
+        return { text, shortHtml };
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    // 全角数字→半角変換してA/B/Cの%を抽出
+    function extractGrades(text) {
+        const normalized = text.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+                               .replace(/[ＡＢＣ]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+        const matchA = normalized.match(/A材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
+        const matchB = normalized.match(/B材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
+        const matchC = normalized.match(/C材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
+        if (matchA && matchB && matchC) {
+            const a = parseInt(matchA[1], 10);
+            const b = parseInt(matchB[1], 10);
+            const c = parseInt(matchC[1], 10);
+            if (a + b + c > 0) {
+                return { a, b, c };
+            }
+        }
+        return null;
+    }
+
+    function renderGradeSummary(grades) {
+        const box = document.getElementById('gradeSummaryBox');
+        if (!grades) {
+            box.style.display = 'none';
+            return;
+        }
+        const total = grades.a + grades.b + grades.c;
+        const pctA = Math.round((grades.a / total) * 100);
+        const pctB = Math.round((grades.b / total) * 100);
+        const pctC = 100 - pctA - pctB;
+
+        document.getElementById('valA').innerText = grades.a;
+        document.getElementById('valB').innerText = grades.b;
+        document.getElementById('valC').innerText = grades.c;
+
+        const barA = document.getElementById('barA');
+        const barB = document.getElementById('barB');
+        const barC = document.getElementById('barC');
+
+        barA.style.width = `${pctA}%`;
+        barB.style.width = `${pctB}%`;
+        barC.style.width = `${Math.max(0, pctC)}%`;
+
+        barA.innerText = grades.a >= 10 ? `A ${grades.a}%` : '';
+        barB.innerText = grades.b >= 10 ? `B ${grades.b}%` : '';
+        barC.innerText = grades.c >= 10 ? `C ${grades.c}%` : '';
+
+        box.style.display = 'block';
+    }
+
+    // ==========================================
+    // Gemini API 呼び出し基盤 (Hydrogen優先)
+    // ==========================================
+    const MODEL_CANDIDATES = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-2.5-flash"];
+
+    async function fetchWithTimeout(url, options, timeoutMs = 45000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function callGeminiWithFallback(apiKey, basePayload, onStatusUpdate) {
+        let lastErrorMsg = "";
+        const selectedThinkingLevel = document.getElementById('thinkingLevelSelect')?.value || "MEDIUM";
+
+        for (const modelName of MODEL_CANDIDATES) {
+            if (onStatusUpdate) onStatusUpdate(`${modelName} (${selectedThinkingLevel})`);
+            const supportsThinking = modelName.startsWith("gemini-4") || modelName.startsWith("gemini-3");
+            const payloadWithThinking = JSON.parse(JSON.stringify(basePayload));
+            if (supportsThinking) {
+                payloadWithThinking.generationConfig = {
+                    ...(payloadWithThinking.generationConfig || {}),
+                    thinkingConfig: { thinkingLevel: selectedThinkingLevel }
+                };
+            }
+            try {
+                let response = await fetchWithTimeout(
+                    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+                    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payloadWithThinking) },
+                    45000
+                );
+                let data = await response.json();
+                if (data.error && response.status === 400 && supportsThinking) {
+                    response = await fetchWithTimeout(
+                        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+                        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(basePayload) },
+                        45000
+                    );
+                    data = await response.json();
+                }
+                if (data.error) {
+                    lastErrorMsg = `[${modelName}] ${data.error.message}`;
+                    continue;
+                }
+                if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+                    const parts = data.candidates[0].content.parts || [];
+                    const answerPart = parts.find(p => typeof p.text === 'string' && !p.thought) || parts.find(p => typeof p.text === 'string');
+                    if (answerPart) {
+                        return { text: answerPart.text, usedModel: `${modelName} [思考:${selectedThinkingLevel}]` };
+                    }
+                }
+            } catch (err) {
+                lastErrorMsg = `[${modelName}] ${err.name === 'AbortError' ? 'タイムアウト(45秒超過)' : err.message}`;
+            }
+        }
+        throw new Error(lastErrorMsg || "AIモデルでの通信に失敗しました。APIキーをご確認ください。");
+    }
+
+    async function analyzeGrade() {
+        const apiKey = document.getElementById('geminiApiKey').value.trim();
+        if (!apiKey) {
+            alert("画面上部にGemini APIキーを入力してください。");
+            return;
+        }
+        const activePhotos = photoSlots.filter(p => p !== null);
+        if (activePhotos.length === 0) {
+            alert("林内写真を1枚以上選択してください。");
+            return;
+        }
+
+        localStorage.setItem('gemini_api_key_forest', apiKey);
+
+        const basePrompt = document.getElementById('promptInput').value.trim();
+        const cond = buildFieldConditionText();
+        const combinedPrompt = `${basePrompt}\n\n${cond.text}`;
+
+        const resultArea = document.getElementById('resultArea');
+        const btn = document.getElementById('btnAnalyze');
+        document.getElementById('gradeSummaryBox').style.display = 'none';
+        document.getElementById('btnCopyResult').style.display = 'none';
+
+        // スマホ表示時は結果欄へスムーズスクロール
+        if (window.innerWidth <= 900) {
+            document.getElementById('col-result').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        btn.disabled = true;
+        let sec = 0;
+        let activeModel = "準備中";
+        const updateTimer = () => {
+            resultArea.innerHTML = `<div style="text-align:center; padding:35px 15px; font-weight:bold; color:#1976d2;">
+                🤖 [${activeModel}] で ${activePhotos.length} 枚の林内写真から材質割合を推定中... (${sec}秒)
+            </div>`;
+        };
+        updateTimer();
+        const timerId = setInterval(() => { sec++; updateTimer(); }, 1000);
+
+        try {
+            const parts = [{ text: combinedPrompt }];
+            activePhotos.forEach(photo => {
+                parts.push({ text: `\n▼ ${photo.label}:` });
+                parts.push({ inlineData: { mimeType: "image/jpeg", data: photo.base64 } });
+            });
+
+            const payload = { contents: [{ parts: parts }] };
+            const res = await callGeminiWithFallback(apiKey, payload, (m) => { activeModel = m; updateTimer(); });
+
+            lastRawMarkdown = `${cond.text}\n${res.text}`;
+            const grades = extractGrades(res.text);
+            renderGradeSummary(grades);
+
+            const formattedText = res.text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+            resultArea.innerHTML = `
+                <span class="model-badge">使用モデル: ${res.usedModel} ｜ 解析枚数: ${activePhotos.length}枚</span>
+                <div class="cond-summary-tag">${cond.shortHtml}</div>
+                ${marked.parse(formattedText)}
+            `;
+            document.getElementById('btnCopyResult').style.display = 'inline-block';
+        } catch (err) {
+            resultArea.innerHTML = `<div style="color:#e74c3c; font-weight:bold; padding:10px;">エラー: ${escapeHtml(err.message)}</div>`;
+        } finally {
+            clearInterval(timerId);
+            updateAnalyzeButton();
+        }
+    }
+
+    async function copyResultText() {
+        if (!lastRawMarkdown) return;
+        try {
+            await navigator.clipboard.writeText(lastRawMarkdown);
+            const btn = document.getElementById('btnCopyResult');
+            const orig = btn.innerText;
+            btn.innerText = "✅ コピー完了";
+            setTimeout(() => { btn.innerText = orig; }, 1800);
+        } catch (e) {
+            alert("クリップボードへのコピーに失敗しました。");
+        }
+    }
+</script>
+
+</body>
+</html>
