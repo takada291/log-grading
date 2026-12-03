@@ -85,8 +85,8 @@
             display: flex; flex-direction: column; background: #fff;
             border-right: 1px solid #ccc; padding: 12px 14px; overflow-y: auto;
         }
-        #col-input { flex: 48; }
-        #col-result { flex: 52; border-right: none; background: #fcfdfd; }
+        #col-input { flex: 47; }
+        #col-result { flex: 53; border-right: none; background: #fcfdfd; }
 
         .section-title {
             font-size: 14.5px; font-weight: bold; color: var(--primary); margin-bottom: 8px;
@@ -151,9 +151,6 @@
         .field-item {
             display: flex; flex-direction: column; gap: 3px;
         }
-        .field-item.full-width {
-            grid-column: 1 / -1;
-        }
         .field-item label {
             font-size: 11.5px; font-weight: bold; color: #455a64;
         }
@@ -190,32 +187,52 @@
             border: 1px solid #ccc; border-radius: 4px; padding: 8px; font-family: inherit;
         }
 
-        /* 結果表示エリア */
+        /* 2パターン比較サマリーボックス */
         .grade-summary-box {
             display: none; background: #fff; border: 1px solid var(--border); border-radius: 8px;
-            padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); flex-shrink: 0;
+            padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); flex-shrink: 0;
         }
         .grade-summary-box.has-result {
             display: block;
         }
-        .grade-cards {
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
+        .compare-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
         }
-        .grade-card {
-            border-radius: 6px; padding: 8px 6px; text-align: center; border: 1px solid #eee;
+        .pattern-panel {
+            border: 1px solid #e1e8ed; border-radius: 7px; padding: 8px 10px; background: #fafcfd;
         }
-        .grade-card.a { background: #edf7ed; border-color: #b7dfb9; color: #1b5e20; }
-        .grade-card.b { background: #fef6e7; border-color: #fad7a0; color: #9c640c; }
-        .grade-card.c { background: #fdedec; border-color: #f5b7b1; color: #922b21; }
-        .grade-card .g-title { font-size: 12px; font-weight: bold; }
-        .grade-card .g-sub { font-size: 10px; opacity: 0.85; }
-        .grade-card .g-val { font-size: 26px; font-weight: 800; line-height: 1.2; margin-top: 2px; }
-        .grade-card .g-unit { font-size: 13px; font-weight: bold; }
+        .pattern-panel.careful {
+            border-top: 3px solid var(--primary);
+        }
+        .pattern-panel.machine {
+            border-top: 3px solid #e67e22;
+        }
+        .pattern-header {
+            display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 4px; flex-wrap: wrap;
+        }
+        .pattern-title {
+            font-size: 12.5px; font-weight: bold; color: #2c3e50;
+        }
+        .pattern-sub {
+            font-size: 10px; color: #607d8b;
+        }
+        .mini-cards {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 7px;
+        }
+        .mini-card {
+            border-radius: 5px; padding: 5px 4px; text-align: center; border: 1px solid #eee;
+        }
+        .mini-card.a { background: #edf7ed; border-color: #b7dfb9; color: #1b5e20; }
+        .mini-card.b { background: #fef6e7; border-color: #fad7a0; color: #9c640c; }
+        .mini-card.c { background: #fdedec; border-color: #f5b7b1; color: #922b21; }
+        .mini-card .m-label { font-size: 10px; font-weight: bold; }
+        .mini-card .m-val { font-size: 20px; font-weight: 800; line-height: 1.15; }
+        .mini-card .m-unit { font-size: 11px; font-weight: bold; }
 
         /* 積み上げ横棒グラフ */
         .ratio-bar {
-            display: flex; width: 100%; height: 24px; border-radius: 12px; overflow: hidden;
-            background: #ecf0f1; font-size: 11px; font-weight: bold; color: #fff;
+            display: flex; width: 100%; height: 20px; border-radius: 10px; overflow: hidden;
+            background: #ecf0f1; font-size: 10.5px; font-weight: bold; color: #fff;
         }
         .ratio-seg {
             display: flex; align-items: center; justify-content: center; white-space: nowrap;
@@ -224,6 +241,19 @@
         .seg-a { background: var(--grade-a); }
         .seg-b { background: var(--grade-b); }
         .seg-c { background: var(--grade-c); }
+
+        .diff-banner {
+            margin-top: 8px; padding: 6px 10px; border-radius: 6px;
+            background: #eef6fc; border: 1px solid #bbdefb; color: #0d47a1;
+            font-size: 11.5px; font-weight: bold; text-align: center; line-height: 1.45;
+        }
+        .legend-row {
+            display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+            margin-top: 6px; font-size: 10.5px; color: #546e7a;
+        }
+        .legend-dot {
+            display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: middle;
+        }
 
         .result-area {
             flex-grow: 1; padding: 14px; background: #fff;
@@ -283,7 +313,7 @@
                 display: none !important;
             }
             .photo-slot.has-photo {
-                flex: 0 1 32.5% !important; max-width: 33% !important; height: 148px !important;
+                flex: 0 1 32.5% !important; max-width: 33% !important; height: 145px !important;
                 border: 1px solid #ccc !important; background: #fff !important;
                 break-inside: avoid; page-break-inside: avoid;
             }
@@ -292,9 +322,12 @@
                 border: 1px solid #ccc !important; box-shadow: none !important;
                 break-inside: avoid; page-break-inside: avoid;
             }
-            .grade-card { padding: 5px 4px !important; }
-            .grade-card .g-val { font-size: 21px !important; }
-            .ratio-bar { height: 20px !important; font-size: 10.5px !important; }
+            .compare-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+            .pattern-panel { padding: 6px 8px !important; }
+            .mini-card .m-val { font-size: 18px !important; }
+            .ratio-bar { height: 18px !important; font-size: 10px !important; }
+            .diff-banner { font-size: 10.5px !important; padding: 4px 8px !important; margin-top: 6px !important; }
+            .legend-row { font-size: 9.5px !important; }
             .result-area {
                 padding: 10px 12px !important; border: 1px solid #ccc !important;
                 overflow: visible !important; box-shadow: none !important;
@@ -324,6 +357,7 @@
             .photo-slot { height: 145px; }
             .slot-header { font-size: 10.5px; padding: 3px 4px; }
             .slot-placeholder { font-size: 10px; padding: 4px; }
+            .compare-grid { grid-template-columns: 1fr; gap: 8px; }
             .result-area { min-height: 220px; overflow-y: visible; }
         }
         @media (max-width: 420px) {
@@ -336,7 +370,7 @@
 <body>
 
 <div id="controls">
-    <span class="app-title">🪵 ランク分 v0.2</span>
+    <span class="app-title">🪵 ランク分 v0.3</span>
 
     <div class="control-group">
         <span>🔑 APIキー:</span>
@@ -467,14 +501,6 @@
                         <option value="急傾斜地（採材・搬出条件厳しめ）">急傾斜地（条件厳しめ）</option>
                     </select>
                 </div>
-                <div class="field-item full-width">
-                    <label for="buckingSelect">想定する造材（採材）方針</label>
-                    <select id="buckingSelect">
-                        <option value="両方比較（丁寧な高付加価値採材でのポテンシャルを主評価し、効率重視の機械4m一括造材にした場合のC材増加リスクも比較解説）" selected>両方比較（丁寧採材ポテンシャル ＋ 機械4m一括時の格落ち比較）</option>
-                        <option value="丁寧な高付加価値採材（根元曲がり部の切り落としや2m・3m・4mの適材採材でA・B材を最大限引き出す）">丁寧な高付加価値採材（ポテンシャル重視）</option>
-                        <option value="効率重視の機械4m一括造材（プロセッサ等で仕分けを省き4m主体で造材するため、軽微な曲がりでもC材へ落ちやすい現場実態ベース）">効率重視の機械4m一括造材（作業効率・現場実態ベース）</option>
-                    </select>
-                </div>
             </div>
 
             <span class="chip-label-title">施業履歴・被害状況（該当するものをタップ・複数選択可）</span>
@@ -489,7 +515,7 @@
 
             <div class="field-item">
                 <label for="memoInput">補足メモ（任意：地域の規格、市場傾向、目視所見など）</label>
-                <input type="text" id="memoInput" placeholder="例：採材長は主に3m・4m想定、2番玉から節が多い印象 など">
+                <input type="text" id="memoInput" placeholder="例：2番玉から節が多い、合板向け2m需要あり など">
             </div>
         </div>
 
@@ -510,33 +536,74 @@
     <!-- 右カラム：推定結果 -->
     <div id="col-result" class="column">
         <div class="section-title">
-            <span>材質別 出材割合の推定結果</span>
+            <span>材質別 出材割合の推定結果（2パターン同時比較）</span>
             <button id="btnCopyResult" class="btn-sub no-print" onclick="copyResultText()" style="display:none;">📋 結果をコピー</button>
         </div>
 
-        <!-- 視覚的サマリーカード＆バーグラフ -->
+        <!-- 視覚的2パターン比較サマリー＆バーグラフ -->
         <div id="gradeSummaryBox" class="grade-summary-box">
-            <div class="grade-cards">
-                <div class="grade-card a">
-                    <div class="g-title">A材（製材・直材）</div>
-                    <div class="g-val"><span id="valA">--</span><span class="g-unit">%</span></div>
-                    <div class="g-sub">建築用良質材</div>
+            <div class="compare-grid">
+                <!-- パターン1：丁寧な採材 -->
+                <div class="pattern-panel careful">
+                    <div class="pattern-header">
+                        <span class="pattern-title">① 丁寧な採材（ポテンシャル）</span>
+                        <span class="pattern-sub">曲り切り落とし・2〜4m適材採材</span>
+                    </div>
+                    <div class="mini-cards">
+                        <div class="mini-card a">
+                            <div class="m-label">A材</div>
+                            <div class="m-val"><span id="valCarefulA">--</span><span class="m-unit">%</span></div>
+                        </div>
+                        <div class="mini-card b">
+                            <div class="m-label">B材</div>
+                            <div class="m-val"><span id="valCarefulB">--</span><span class="m-unit">%</span></div>
+                        </div>
+                        <div class="mini-card c">
+                            <div class="m-label">C材</div>
+                            <div class="m-val"><span id="valCarefulC">--</span><span class="m-unit">%</span></div>
+                        </div>
+                    </div>
+                    <div class="ratio-bar" aria-label="丁寧な採材の推定割合">
+                        <div id="barCarefulA" class="ratio-seg seg-a" style="width:0%"></div>
+                        <div id="barCarefulB" class="ratio-seg seg-b" style="width:0%"></div>
+                        <div id="barCarefulC" class="ratio-seg seg-c" style="width:0%"></div>
+                    </div>
                 </div>
-                <div class="grade-card b">
-                    <div class="g-title">B材（合板・集成）</div>
-                    <div class="g-val"><span id="valB">--</span><span class="g-unit">%</span></div>
-                    <div class="g-sub">曲り・節あり用材</div>
-                </div>
-                <div class="grade-card c">
-                    <div class="g-title">C材（チップ・燃料）</div>
-                    <div class="g-val"><span id="valC">--</span><span class="g-unit">%</span></div>
-                    <div class="g-sub">大曲り・傷・末木</div>
+
+                <!-- パターン2：効率重視の機械4m一括造材 -->
+                <div class="pattern-panel machine">
+                    <div class="pattern-header">
+                        <span class="pattern-title">② 機械4m一括造材（効率重視）</span>
+                        <span class="pattern-sub">仕分け省略・4m主体一括玉切り</span>
+                    </div>
+                    <div class="mini-cards">
+                        <div class="mini-card a">
+                            <div class="m-label">A材</div>
+                            <div class="m-val"><span id="valMachineA">--</span><span class="m-unit">%</span></div>
+                        </div>
+                        <div class="mini-card b">
+                            <div class="m-label">B材</div>
+                            <div class="m-val"><span id="valMachineB">--</span><span class="m-unit">%</span></div>
+                        </div>
+                        <div class="mini-card c">
+                            <div class="m-label">C材</div>
+                            <div class="m-val"><span id="valMachineC">--</span><span class="m-unit">%</span></div>
+                        </div>
+                    </div>
+                    <div class="ratio-bar" aria-label="機械4m一括造材の推定割合">
+                        <div id="barMachineA" class="ratio-seg seg-a" style="width:0%"></div>
+                        <div id="barMachineB" class="ratio-seg seg-b" style="width:0%"></div>
+                        <div id="barMachineC" class="ratio-seg seg-c" style="width:0%"></div>
+                    </div>
                 </div>
             </div>
-            <div class="ratio-bar" aria-label="A材・B材・C材の推定割合グラフ">
-                <div id="barA" class="ratio-seg seg-a" style="width:0%"></div>
-                <div id="barB" class="ratio-seg seg-b" style="width:0%"></div>
-                <div id="barC" class="ratio-seg seg-c" style="width:0%"></div>
+
+            <div id="diffBanner" class="diff-banner" style="display:none;"></div>
+
+            <div class="legend-row">
+                <span><i class="legend-dot" style="background:var(--grade-a);"></i>A材：製材・建築用直材</span>
+                <span><i class="legend-dot" style="background:var(--grade-b);"></i>B材：合板・集成・一般用材</span>
+                <span><i class="legend-dot" style="background:var(--grade-c);"></i>C材：チップ・バイオマス・末木</span>
             </div>
         </div>
 
@@ -545,7 +612,7 @@
                 林内写真（1〜3枚）を読み込み、現地情報を選択してから<br>
                 <strong>「AIでA・B・C材割合を推定する」</strong>を押してください。<br><br>
                 <span style="font-size:11.5px; color:#95a5a6;">
-                    ※立木段階の外観写真と現地条件からの概算予測ツールです。<br>
+                    ※「丁寧な採材（ポテンシャル）」と「機械4m一括造材（効率重視）」の2パターンを同時推定して比較します。<br>
                     ※内部腐朽・黒心・梢端部の状態は写真から判別できないため、最終判断は現地調査・専門家にご確認ください。
                 </span>
             </div>
@@ -555,35 +622,39 @@
 
 <script>
     const DEFAULT_PROMPT = `あなたは日本の林業現場・原木市場・造材（採材）に精通した熟練の林業技術者です。
-添付された林内写真（立木の外観）および【現地情報】をもとに、この林分を主伐・造材した場合の「丸太の材質別出材割合（材積ベース、合計100%）」を現実的に推定してください。
+添付された林内写真（立木の外観）および【現地情報】をもとに、この林分を主伐・造材した場合の「丸太の材質別出材割合（材積ベース、合計100%）」を以下の**2つの造材パターン**について同時に現実的に推定してください。
+
+【比較する2つの造材パターン】
+1. 丁寧な採材（ポテンシャル）：根元曲がり部だけを短く切り落とし、曲がりや節の境目を見極めて2m・3m・4mを使い分ける高付加価値採材を行った場合の出材割合。
+2. 機械4m一括造材（効率重視）：プロセッサ・ハーベスタ等で作業生産性を優先し、細かな仕分けや曲り直しを省いて一律4m主体で造材した場合の出材割合（軽微な根元曲がりや途中の曲がりでも矢高基準を超えやすく、A材からB・C材へ格落ち・C材比率が大幅に増えやすい現場実態を反映）。
 
 【材質区分（A・B・C材）の判断基準】
 ・A材（製材用・建築用直材）：通直で曲がりが極めて少なく、大節・死節・クマ剥ぎ・傷・腐れがない良質材（3m〜4m採材で柱・梁等の製材向き）。
-・B材（合板・集成材・梱包・一般用材）：多少の曲がり（矢高やや大）、根元曲がりの一部、中〜大節があるが、2m〜4mで採材すれば合板・ラミナ・一般用材として出荷可能な材。
-・C材（チップ・バイオマス・燃料用）：強い曲がり、極端な根元曲がり、クマ剥ぎや傷による腐朽リスク、著しい節・二股、および樹幹上部の細径部（梢端・末木）など、用材として採材困難な材。
+・B材（合板・集成材・梱包・一般用材）：多少の曲がり（矢高やや大）、中〜大節があるが、2m〜4mで採材すれば合板・ラミナ・一般用材として出荷可能な材。
+・C材（チップ・バイオマス・燃料用）：強い曲がり、根元曲がりを含んだままの4m材、クマ剥ぎや傷による腐朽リスク、著しい節・二股、および樹幹上部の細径部（梢端・末木）など、用材として採材困難または仕分け省略でチップに回る材。
 
 【評価上の重要な注意点】
 1. 林床に横たわっている切捨て間伐材や倒木は評価対象から除外し、立っている残存立木のみを評価してください。
-2. 立木写真には写りにくい「樹幹上部（梢端部）の細径・節の多い部分」や「根元の玉切りロス」も必ず材積として考慮し、A材を過大評価せず現実的な出材割合（5%刻み程度）で推定してください。
+2. 立木写真には写りにくい「樹幹上部（梢端部）の細径・節の多い部分」や「根元の玉切りロス」も必ず材積として考慮し、A材を過大評価せず現実的な出材割合（5%刻み程度・各パターン合計100%）で推定してください。
 3. 複数枚の写真がある場合は、特定の1本ではなく林分全体の平均的な傾向として統合評価してください。
-4. 【現地情報】の「想定する造材方針」に必ず従ってください。なお「両方比較」が選ばれている場合、「推定出材割合」の欄には丁寧な採材を行った場合のポテンシャル比率を記載し、「採材・出材割合の算出根拠」の中で、効率重視の機械4m一括造材にした場合のC材増加・格落ち目安（例：A○%・B○%・C○%程度）を比較解説してください。
+4. 特に多雪・豪雪地帯で根元曲がりや雪圧の影響がある場合、「機械4m一括造材」では1番玉の曲がりがそのまま4m材に含まれて格落ち（B材・C材化）する現実をしっかり反映させてください。
 
-【出力フォーマット（Markdown形式・見出しと割合の表記形式を厳守）】
-### 推定出材割合（材積ベース）
-* **A材：◯◯%**
-* **B材：◯◯%**
-* **C材：◯◯%**
+【出力フォーマット（Markdown形式・見出しと2行の割合表記を厳守）】
+### 推定出材割合（材積ベース・2パターン比較）
+* **丁寧な採材（ポテンシャル）**：A材 ◯◯% ／ B材 ◯◯% ／ C材 ◯◯%
+* **機械4m一括造材（効率重視）**：A材 ◯◯% ／ B材 ◯◯% ／ C材 ◯◯%
 
 ### 写真・現地情報から読み取れる特徴
-* **通直性・根元曲がり**：（立木の曲がり傾向、多雪の影響など）
+* **通直性・根元曲がり**：（立木の曲がり傾向、多雪・雪圧の影響など）
 * **節・枝下高・幹の傷**：（枝打ちの有無、死節・太枝、クマ剥ぎや雪害跡など）
 * **径級・林分の均一性**：（太さの揃い具合、間伐状態、形状比の印象など）
 
-### 採材・出材割合の算出根拠
-* （なぜこのA/B/C比率と判断したか、1番玉・2番玉・3番玉以降の採材イメージを踏まえて具体的に説明。造材方針が「両方比較」の場合は、機械4m一括造材で仕分けを省いた際の格落ち試算もここに明記）
+### 2パターンの算出根拠と格落ち要因
+* **丁寧な採材（ポテンシャル）の根拠**：（1番玉・2番玉・3番玉以降の採材イメージを踏まえて説明）
+* **機械4m一括造材（効率重視）で差がつく理由**：（一律4m造材や仕分け省略によってどの部位がB材・C材へ格落ちするのか具体的に説明）
 
-### 現場確認・施業上のアドバイス
-* （写真だけでは確認できない内部腐れ・黒心・樹冠上部の確認ポイントや、収益性を高める造材・仕分けの工夫）`;
+### 現場確認・収益向上のアドバイス
+* （写真だけでは確認できない内部腐れ・黒心・アテ・樹冠上部の確認ポイントや、現場の手間と単価のバランスを踏まえた実践的な採材・仕分けの工夫）`;
 
     let lastRawMarkdown = "";
     const photoSlots = [null, null, null];
@@ -686,9 +757,6 @@
         const age = document.getElementById('ageSelect').value;
         const dbh = document.getElementById('dbhSelect').value;
         const snow = document.getElementById('snowSelect').value;
-        const buckingSelect = document.getElementById('buckingSelect');
-        const bucking = buckingSelect.value;
-        const buckingShort = buckingSelect.options[buckingSelect.selectedIndex].text.split('（')[0];
         const checkedConds = Array.from(document.querySelectorAll('input[name="standCond"]:checked')).map(el => el.value);
         const memo = document.getElementById('memoInput').value.trim();
 
@@ -698,13 +766,12 @@
         text += `・林齢の目安：${age}\n`;
         text += `・平均胸高直径：${dbh}\n`;
         text += `・積雪・立地環境：${snow}\n`;
-        text += `・想定する造材方針：${bucking}\n`;
         text += `・施業履歴・被害状況：${condStr}\n`;
         if (memo) {
             text += `・補足メモ：${memo}\n`;
         }
 
-        const shortHtml = `<strong>現地条件：</strong>${species} ／ ${age} ／ DBH:${dbh} ／ ${snow} ／ 造材:${buckingShort} ／ 状況:${condStr}` + (memo ? ` ／ メモ:${escapeHtml(memo)}` : '');
+        const shortHtml = `<strong>現地条件：</strong>${species} ／ ${age} ／ DBH:${dbh} ／ ${snow} ／ 状況:${condStr}` + (memo ? ` ／ メモ:${escapeHtml(memo)}` : '');
         return { text, shortHtml };
     }
 
@@ -712,50 +779,106 @@
         return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
 
-    // 全角数字→半角変換して先頭のA/B/Cの%を抽出
-    function extractGrades(text) {
-        const normalized = text.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
-                               .replace(/[ＡＢＣ]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
-        const matchA = normalized.match(/A材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
-        const matchB = normalized.match(/B材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
-        const matchC = normalized.match(/C材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
+    // 1行または部分文字列から A/B/C 材の % を抽出
+    function parseABCFromText(str) {
+        const matchA = str.match(/A材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
+        const matchB = str.match(/B材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
+        const matchC = str.match(/C材[^\d\n]{0,12}(\d{1,3})\s*[%％]/);
         if (matchA && matchB && matchC) {
             const a = parseInt(matchA[1], 10);
             const b = parseInt(matchB[1], 10);
             const c = parseInt(matchC[1], 10);
-            if (a + b + c > 0) {
-                return { a, b, c };
-            }
+            if (a + b + c > 0) return { a, b, c };
         }
         return null;
     }
 
-    function renderGradeSummary(grades) {
-        const box = document.getElementById('gradeSummaryBox');
-        if (!grades) {
-            box.classList.remove('has-result');
-            return;
+    // 2パターン（丁寧採材・機械4m一括）のA/B/C割合を抽出
+    function extractDualGrades(text) {
+        const normalized = text.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+                               .replace(/[ＡＢＣ]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+        const lines = normalized.split(/\r?\n/);
+
+        let careful = null;
+        let machine = null;
+
+        for (const line of lines) {
+            if (!careful && /(丁寧|ポテンシャル|高付加価値)/.test(line)) {
+                careful = parseABCFromText(line);
+            }
+            if (!machine && /(機械|4m|一括|効率)/.test(line)) {
+                machine = parseABCFromText(line);
+            }
         }
-        const total = grades.a + grades.b + grades.c;
-        const pctA = Math.round((grades.a / total) * 100);
-        const pctB = Math.round((grades.b / total) * 100);
-        const pctC = 100 - pctA - pctB;
 
-        document.getElementById('valA').innerText = grades.a;
-        document.getElementById('valB').innerText = grades.b;
-        document.getElementById('valC').innerText = grades.c;
+        // フォールバック：改行をまたいだ形式でも先頭2組を拾う
+        if (!careful || !machine) {
+            const matches = [...normalized.matchAll(/A材[^\d]{0,12}(\d{1,3})\s*[%％][\s\S]{0,40}?B材[^\d]{0,12}(\d{1,3})\s*[%％][\s\S]{0,40}?C材[^\d]{0,12}(\d{1,3})\s*[%％]/g)];
+            if (matches.length >= 2) {
+                if (!careful) {
+                    careful = { a: parseInt(matches[0][1], 10), b: parseInt(matches[0][2], 10), c: parseInt(matches[0][3], 10) };
+                }
+                if (!machine) {
+                    machine = { a: parseInt(matches[1][1], 10), b: parseInt(matches[1][2], 10), c: parseInt(matches[1][3], 10) };
+                }
+            }
+        }
 
-        const barA = document.getElementById('barA');
-        const barB = document.getElementById('barB');
-        const barC = document.getElementById('barC');
+        if (careful && machine) {
+            return { careful, machine };
+        }
+        return null;
+    }
+
+    function applySinglePatternBar(prefix, g) {
+        const total = g.a + g.b + g.c;
+        const pctA = Math.round((g.a / total) * 100);
+        const pctB = Math.round((g.b / total) * 100);
+        const pctC = Math.max(0, 100 - pctA - pctB);
+
+        document.getElementById(`val${prefix}A`).innerText = g.a;
+        document.getElementById(`val${prefix}B`).innerText = g.b;
+        document.getElementById(`val${prefix}C`).innerText = g.c;
+
+        const barA = document.getElementById(`bar${prefix}A`);
+        const barB = document.getElementById(`bar${prefix}B`);
+        const barC = document.getElementById(`bar${prefix}C`);
 
         barA.style.width = `${pctA}%`;
         barB.style.width = `${pctB}%`;
-        barC.style.width = `${Math.max(0, pctC)}%`;
+        barC.style.width = `${pctC}%`;
 
-        barA.innerText = grades.a >= 10 ? `A ${grades.a}%` : '';
-        barB.innerText = grades.b >= 10 ? `B ${grades.b}%` : '';
-        barC.innerText = grades.c >= 10 ? `C ${grades.c}%` : '';
+        barA.innerText = g.a >= 12 ? `A ${g.a}%` : '';
+        barB.innerText = g.b >= 12 ? `B ${g.b}%` : '';
+        barC.innerText = g.c >= 12 ? `C ${g.c}%` : '';
+    }
+
+    function renderDualGradeSummary(dual) {
+        const box = document.getElementById('gradeSummaryBox');
+        const diffBanner = document.getElementById('diffBanner');
+        if (!dual) {
+            box.classList.remove('has-result');
+            diffBanner.style.display = 'none';
+            return;
+        }
+
+        applySinglePatternBar('Careful', dual.careful);
+        applySinglePatternBar('Machine', dual.machine);
+
+        const diffA = dual.careful.a - dual.machine.a;
+        const diffC = dual.machine.c - dual.careful.c;
+        const diffUse = (dual.careful.a + dual.careful.b) - (dual.machine.a + dual.machine.b);
+
+        if (diffA > 0 || diffC > 0) {
+            const parts = [];
+            if (diffA > 0) parts.push(`A材 +${diffA}pt 向上`);
+            if (diffC > 0) parts.push(`C材 -${diffC}pt 削減（用材率 +${diffUse}pt）`);
+            diffBanner.innerText = `💡 採材の工夫による改善余地：機械4m一括に比べ ${parts.join(' ／ ')}`;
+            diffBanner.style.display = 'block';
+        } else {
+            diffBanner.innerText = `💡 2パターン間の出材割合の差は小さい見込みです`;
+            diffBanner.style.display = 'block';
+        }
 
         box.classList.add('has-result');
     }
@@ -855,7 +978,7 @@
         let activeModel = "準備中";
         const updateTimer = () => {
             resultArea.innerHTML = `<div style="text-align:center; padding:35px 15px; font-weight:bold; color:#1976d2;">
-                🤖 [${activeModel}] で ${activePhotos.length} 枚の林内写真から材質割合を推定中... (${sec}秒)
+                🤖 [${activeModel}] で ${activePhotos.length} 枚の林内写真から2パターンの材質割合を推定中... (${sec}秒)
             </div>`;
         };
         updateTimer();
@@ -872,8 +995,8 @@
             const res = await callGeminiWithFallback(apiKey, payload, (m) => { activeModel = m; updateTimer(); });
 
             lastRawMarkdown = `${cond.text}\n${res.text}`;
-            const grades = extractGrades(res.text);
-            renderGradeSummary(grades);
+            const dual = extractDualGrades(res.text);
+            renderDualGradeSummary(dual);
 
             const formattedText = res.text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
             resultArea.innerHTML = `
